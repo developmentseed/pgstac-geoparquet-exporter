@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.3](https://github.com/developmentseed/pgstac-geoparquet-exporter/compare/v0.3.2...v0.3.3) (2026-11-30)
+
+
+### Bug Fixes
+
+* **deps:** move to stac-geoparquet 0.9.0 ([#63](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/63)) ([467f511](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/467f511f9d2cd24323df1cb0187dd0c84a33328f))
+* **docker:** build psycopg against Debian's libpq ([#56](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/56)) ([60b2d56](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/60b2d56eadf32018816c910375dcae126ec61ab4))
+
+
+### Chores
+
+* **deps:** bump azure/setup-helm from 5.0.1 to 5.1.0 in the minor-and-patch group ([#58](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/58)) ([a4e0d92](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/a4e0d9233616bdb8de5a894c69f3902820d1578d))
+* **deps:** bump docker/login-action from 4.7.0 to 4.8.0 in the minor-and-patch group ([#54](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/54)) ([a0eac6a](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/a0eac6ab276e06e01ccbb8ca445c997b155ca313))
+* **deps:** bump the minor-and-patch group across 1 directory with 12 updates ([#62](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/62)) ([19f1d4b](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/19f1d4bac49043e63cf8db54005cf08780a67b4c))
+* **deps:** bump the minor-and-patch group with 5 updates ([#55](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/55)) ([2d5ec7b](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/2d5ec7b687069d7bbf8c891dd3c531b1fc710b23))
+* **deps:** bump types-psutil from 7.2.2.20260906 to 7.2.2.20261111 ([#61](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/61)) ([7b7a1e2](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/7b7a1e200d02a7e7cdad343f81a3ee8616a79752))
+* **deps:** bump types-pyyaml from 6.0.12.20261103 to 6.0.12.20261113 ([#60](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/60)) ([799b758](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/799b7581857432aadc88e7e785ea18ee5cf9d61c))
+
 ## [0.3.2](https://github.com/developmentseed/pgstac-geoparquet-exporter/compare/v0.3.1...v0.3.2) (2026-11-11)
 
 
