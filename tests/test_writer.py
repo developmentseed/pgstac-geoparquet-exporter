@@ -1,3 +1,4 @@
+import struct
 import tracemalloc
 from pathlib import Path
 from typing import Any
@@ -80,6 +81,34 @@ def test_unresolvable_conflict_names_field(tmp_path):
     items = [make_item(0, bad={"a": 1}), make_item(1, bad=2)]
     with pytest.raises(ValueError, match="properties.bad"):
         export(items, tmp_path / "full.parquet")
+
+
+def test_3d_bbox(tmp_path):
+    out = tmp_path / "full.parquet"
+    items = [make_item(i) for i in range(3)]
+    items.append(dict(make_item(3), bbox=[3.0, 0.0, 1.0, 3.0, 0.0, 2.0]))
+    export(items, out)
+    bbox = read(out)["bbox"].to_pylist()
+    assert bbox[3] == {
+        "xmin": 3.0,
+        "ymin": 0.0,
+        "zmin": 1.0,
+        "xmax": 3.0,
+        "ymax": 0.0,
+        "zmax": 2.0,
+    }
+    assert bbox[0]["zmin"] is None
+
+
+def test_wkb_geometry(tmp_path):
+    out = tmp_path / "full.parquet"
+    items = [make_item(i) for i in range(3)]
+    for item in items:
+        # ISO WKB point, as pgstac_to_iter(geometry="wkb") returns it
+        item["geometry"] = struct.pack("<BIdd", 1, 1, *item["geometry"]["coordinates"])
+    export(items, out)
+    geometries = [item["geometry"] for item in stac_table_to_items(read(out))]
+    assert geometries[2] == {"type": "Point", "coordinates": [2.0, 0.0]}
 
 
 def test_no_items_raises_stopiteration(tmp_path):

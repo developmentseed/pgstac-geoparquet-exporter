@@ -131,13 +131,18 @@ def export_items_to_parquet(
             statement_timeout=statement_timeout,
             cursor_itersize=chunk_size,
             row_func=row_func,
+            geometry="wkb",
         )
         return batched_iter(items, chunk_size)
 
     # Pass 1: infer a schema covering every item
     schema = pa.schema([])
     list_keys: set[str] = set()
+    has_3d_bbox = False
     for chunk in chunks():
+        has_3d_bbox = has_3d_bbox or any(
+            len(item.get("bbox") or ()) == 6 for item in chunk
+        )
         list_keys |= {
             key
             for item in chunk
@@ -153,6 +158,10 @@ def export_items_to_parquet(
     if not schema.names:
         raise StopIteration
     schema = pa.schema([f.with_type(_fill_empty_structs(f.type)) for f in schema])
+    if has_3d_bbox:
+        # stac-geoparquet reads any other bbox type as 2d; 2d bboxes get a null z
+        idx = schema.get_field_index("bbox")
+        schema = schema.set(idx, schema.field(idx).with_type(pa.list_(pa.float64(), 6)))
 
     if filesystem is None:
         filesystem, filepath = pafs.FileSystem.from_uri(output_path)
