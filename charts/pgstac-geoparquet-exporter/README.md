@@ -45,10 +45,8 @@ exportConfig:
   # Specify individual collections (or leave empty and set exportAll: true)
   collections:
     - name: sentinel-2
-      partition_by: year
-      start_year: 2015
-    - name: landsat-8
-      partition_by: null  # Single file
+      partition_frequency: YS  # One file per pgstac partition
+    - name: landsat-8  # Single file
 
 # Job schedules and resources
 jobs:
@@ -82,7 +80,7 @@ jobs:
 | `jobs.complete.schedule` | Complete export cron schedule | `"0 2 1 * *"` |
 | `jobs.incremental.schedule` | Incremental export cron schedule | `"0 3 * * *"` |
 | `exportConfig.exportAll` | Export all collections from database | `false` |
-| `exportConfig.collections[].partition_by` | Partitioning: `null`, `year`, `month` | `year` |
+| `exportConfig.collections` | Collections to export; each entry is passed through as-is (keys in the [project README](../../README.md#configuration-options)) | `[]` |
 | `exportConfig.failOnCollectionError` | Exit non-zero when any collection fails; `false` avoids whole-export retries | `true` |
 | `jobs.backoffLimit` | Job retries; each retry re-runs the whole export | `6` |
 
@@ -114,8 +112,8 @@ helm upgrade exporter ./charts/pgstac-geoparquet-exporter -n data-access -f valu
 
 ## Export Modes
 
-- **Complete**: Full export with optional yearly/monthly partitioning
-- **Incremental**: Only changed items since last run (state in `{OUTPUT_PATH}/.last_sync`)
+- **Complete**: Full export, optionally one file per pgstac partition (`partition_frequency`)
+- **Incremental**: Writes new files to `{collection}/updates/` on each run. No state is kept between runs: without `updated_after` each run is a full copy of the collection, so consider disabling `jobs.incremental` or setting `updated_after`
 
 ### Export All Collections
 

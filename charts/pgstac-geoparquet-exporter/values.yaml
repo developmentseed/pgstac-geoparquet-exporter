@@ -78,6 +78,7 @@ exportConfig:
   # When false, the run exits 0 even if some collections fail (failures are still logged)
   failOnCollectionError: true
 
+  # Per-collection keys: see README.md#configuration-options
   collections: []
 
   settings:

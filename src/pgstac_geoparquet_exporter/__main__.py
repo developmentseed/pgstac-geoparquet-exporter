@@ -5,6 +5,7 @@ import logging
 import os
 import sys
 import uuid
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,10 +16,7 @@ import psycopg
 import pyarrow as pa
 import pyarrow.fs as pafs
 import yaml
-from stac_geoparquet.pgstac_reader import (
-    get_pgstac_partitions,
-    sync_pgstac_to_parquet,
-)
+from stac_geoparquet.pgstac_reader import get_pgstac_partitions
 
 from pgstac_geoparquet_exporter.writer import export_items_to_parquet
 
@@ -227,20 +225,30 @@ def main() -> int:
 
             try:
                 if partition_frequency:
-                    # Use sync_pgstac_to_parquet for partitioned exports
-                    # This uses pgstac's built-in partitioning based on datetime
+                    # One file per pgstac partition of this collection; pgstac's
+                    # own partitioning decides the split
                     logger.info(
                         f"Using built-in pgstac partitioning for {collection_id}"
                     )
-                    sync_pgstac_to_parquet(
-                        conninfo=conninfo,
-                        output_path=output_path,
-                        updated_after=None,  # Export all partitions
-                        chunk_size=coll.get("chunk_size", 8192),
-                        row_func=row_func,
-                        filesystem=filesystem,
-                        statement_timeout=coll.get("statement_timeout"),
-                    )
+                    exported = 0
+                    for partition in get_pgstac_partitions(conninfo):
+                        if partition.collection != collection_id:
+                            continue
+                        with suppress(StopIteration):  # partition without items
+                            export_items_to_parquet(
+                                conninfo=conninfo,
+                                output_path=f"{output_path}/{partition.partition}",
+                                collection=collection_id,
+                                start_datetime=partition.start,
+                                end_datetime=partition.end,
+                                chunk_size=coll.get("chunk_size", 8192),
+                                row_func=row_func,
+                                filesystem=filesystem,
+                                statement_timeout=coll.get("statement_timeout"),
+                            )
+                            exported += 1
+                    if not exported:
+                        raise StopIteration
                 else:
                     # Single file export - write to configurable filename (default: full.parquet)
                     filename = coll.get("complete_filename", "full.parquet")

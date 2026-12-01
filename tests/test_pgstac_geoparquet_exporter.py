@@ -26,27 +26,41 @@ def base_env():
     }
 
 
-@patch("pgstac_geoparquet_exporter.__main__.sync_pgstac_to_parquet")
+def _partition(collection: str, name: str, year: int) -> MagicMock:
+    start, end = (datetime(y, 1, 1, tzinfo=timezone.utc) for y in (year, year + 1))
+    return MagicMock(collection=collection, partition=name, start=start, end=end)
+
+
+@patch("pgstac_geoparquet_exporter.__main__.get_pgstac_partitions")
+@patch("pgstac_geoparquet_exporter.__main__.export_items_to_parquet")
 @patch("pathlib.Path.mkdir")
 @patch(
     "builtins.open",
     new_callable=mock_open,
     read_data="collections:\n  - name: sentinel-2\n    partition_frequency: YS\n",
 )
-def test_yearly_partition_uses_sync_pgstac(mock_file, mock_mkdir, mock_sync, base_env):
-    """Verify yearly partition uses sync_pgstac_to_parquet"""
+def test_partitioned_export_writes_only_own_partitions(
+    mock_file, mock_mkdir, mock_to_parquet, mock_get_partitions, base_env
+):
+    """Each of the collection's pgstac partitions goes to its own file"""
+    mock_get_partitions.return_value = [
+        _partition("sentinel-2", "items_20200101_20210101.parquet", 2020),
+        _partition("landsat", "items_20200101_20210101.parquet", 2020),
+        _partition("sentinel-2", "items_20210101_20220101.parquet", 2021),
+    ]
     base_env["EXPORT_MODE"] = "complete"
 
     with patch.dict(os.environ, base_env, clear=True):
-        main()
+        assert main() == 0
 
-    # Verify sync_pgstac_to_parquet was called
-    mock_sync.assert_called_once()
-    call_kwargs = mock_sync.call_args[1]
-    assert "testhost" in call_kwargs["conninfo"]
-    assert call_kwargs["output_path"] == "/output/sentinel-2"
-    assert call_kwargs["updated_after"] is None
-    assert call_kwargs["chunk_size"] == 8192  # default
+    calls = [c[1] for c in mock_to_parquet.call_args_list]
+    assert [c["output_path"] for c in calls] == [
+        "/output/sentinel-2/items_20200101_20210101.parquet",
+        "/output/sentinel-2/items_20210101_20220101.parquet",
+    ]
+    assert {c["collection"] for c in calls} == {"sentinel-2"}
+    assert calls[1]["start_datetime"] == datetime(2021, 1, 1, tzinfo=timezone.utc)
+    assert calls[1]["end_datetime"] == datetime(2022, 1, 1, tzinfo=timezone.utc)
 
 
 @patch("pgstac_geoparquet_exporter.__main__.export_items_to_parquet")
@@ -100,10 +114,10 @@ def test_multiple_collections_all_exported(
     assert "col2" in collections
 
 
-@patch("pgstac_geoparquet_exporter.__main__.sync_pgstac_to_parquet")
+@patch("pgstac_geoparquet_exporter.__main__.export_items_to_parquet")
 @patch("pathlib.Path.mkdir")
 @patch("builtins.open", new_callable=mock_open, read_data="collections: []\n")
-def test_incremental_mode_supported(mock_file, mock_mkdir, mock_sync, base_env):
+def test_incremental_mode_supported(mock_file, mock_mkdir, mock_to_parquet, base_env):
     """Verify incremental mode is now supported"""
     base_env["EXPORT_MODE"] = "incremental"
 
@@ -111,8 +125,8 @@ def test_incremental_mode_supported(mock_file, mock_mkdir, mock_sync, base_env):
         result = main()
 
     assert result == 0
-    # sync_pgstac_to_parquet not called because no collections
-    mock_sync.assert_not_called()
+    # Nothing exported because no collections
+    mock_to_parquet.assert_not_called()
 
 
 @patch("pgstac_geoparquet_exporter.__main__.export_items_to_parquet")
@@ -298,24 +312,6 @@ def test_rewrite_checks_remote_filesystem(
     if rewrite == "false":
         azure_fs.get_file_info.assert_called_once_with("exports/out/test/full.parquet")
     assert mock_to_parquet.called == expect_export
-
-
-@patch("pgstac_geoparquet_exporter.__main__.sync_pgstac_to_parquet")
-@patch("pathlib.Path.mkdir")
-@patch(
-    "builtins.open",
-    new_callable=mock_open,
-    read_data="collections:\n  - name: test\n    partition_frequency: MS\n",
-)
-def test_monthly_partition_frequency(mock_file, mock_mkdir, mock_sync, base_env):
-    """Verify monthly partition frequency is supported"""
-    base_env["EXPORT_MODE"] = "complete"
-
-    with patch.dict(os.environ, base_env, clear=True):
-        main()
-
-    # Verify sync_pgstac_to_parquet was called (partitioning handled by pgstac)
-    mock_sync.assert_called_once()
 
 
 @patch("pgstac_geoparquet_exporter.__main__.export_items_to_parquet")
@@ -818,7 +814,8 @@ def test_summary_stats_logged(
     assert result == 1
 
 
-@patch("pgstac_geoparquet_exporter.__main__.sync_pgstac_to_parquet")
+@patch("pgstac_geoparquet_exporter.__main__.get_pgstac_partitions")
+@patch("pgstac_geoparquet_exporter.__main__.export_items_to_parquet")
 @patch("pathlib.Path.mkdir")
 @patch(
     "builtins.open",
@@ -826,10 +823,15 @@ def test_summary_stats_logged(
     read_data="collections:\n  - name: empty-partitioned\n    partition_frequency: YS\n",
 )
 def test_empty_partitioned_collection_does_not_crash(
-    mock_file, mock_mkdir, mock_sync, base_env
+    mock_file, mock_mkdir, mock_to_parquet, mock_get_partitions, base_env, caplog
 ):
-    """Verify empty partitioned collection is handled gracefully"""
-    mock_sync.side_effect = StopIteration  # Empty collection
+    """A partitioned collection with no items is skipped, not failed"""
+    caplog.set_level("INFO")
+    mock_get_partitions.return_value = [
+        _partition("other", "items.parquet", 2020),
+        _partition("empty-partitioned", "items.parquet", 2020),
+    ]
+    mock_to_parquet.side_effect = StopIteration  # Partition without items
     base_env["EXPORT_MODE"] = "complete"
 
     with patch.dict(os.environ, base_env, clear=True):
@@ -837,7 +839,8 @@ def test_empty_partitioned_collection_does_not_crash(
 
     # Should exit 0 when only empty collections are skipped
     assert result == 0
-    mock_sync.assert_called_once()
+    mock_to_parquet.assert_called_once()
+    assert "Skipped (empty): 1" in caplog.text
 
 
 @patch("pgstac_geoparquet_exporter.__main__.export_items_to_parquet")

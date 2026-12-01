@@ -50,10 +50,8 @@ Create `export-config.yaml`:
 ```yaml
 collections:
   - name: sentinel-2
-    partition_by: year
-    start_year: 2015
-  - name: landsat
-    partition_by: null  # Single file
+    partition_frequency: YS  # One file per pgstac partition
+  - name: landsat  # Single file
     complete_filename: baseline.parquet  # Optional, defaults to "full.parquet"
     incremental_dirname: delta  # Optional, defaults to "updates" (directory)
 ```
@@ -63,10 +61,11 @@ collections:
 Per-collection settings:
 
 - `name`: Collection ID (required)
-- `partition_frequency`: Partition by time (`YS` for yearly, `MS` for monthly, etc.)
+- `partition_frequency`: If set (to any value), complete mode writes one file per pgstac partition of the collection. pgstac's own partitioning decides the split, so the value (`YS`, `MS`, ...) is not used
 - `chunk_size`: Number of items per chunk (default: 8192)
-- `rewrite`: Whether to overwrite existing files (default: false)
-- `updated_after`: Datetime filter for incremental exports
+- `statement_timeout`: Query timeout in milliseconds
+- `rewrite`: Whether to overwrite an existing single-file export (default: false)
+- `updated_after`: Incremental mode only: export the pgstac partitions updated since this datetime
 - `complete_filename`: Filename for non-partitioned complete exports (default: `full.parquet`)
 - `incremental_dirname`: Directory name for incremental run files (default: `updates`)
 
@@ -98,16 +97,16 @@ docker run --rm \
 
 Exports entire collections to `{collection-name}/full.parquet`. This creates a baseline snapshot of all items in the collection.
 
-- For collections without partitioning: Single `full.parquet` file
-- For collections with yearly partitioning: Separate files per year (partition files)
+- Without `partition_frequency`: Single `full.parquet` file
+- With `partition_frequency`: One file per pgstac partition, e.g. `items_20200101_20210101.parquet` (`items.parquet` for an unpartitioned collection)
 
 Collections are read twice (schema pass, then write pass), so memory stays per chunk. Empty objects such as `assets: {}` are written with a null `_empty` child, because Parquet cannot store empty structs; stac-geoparquet readers drop it, other readers (DuckDB, pyarrow) show it as a column. A property that is a list in some items and a scalar in others is written as a list.
 
 ### Incremental Mode
 
-Exports only changed items since the last update to `{collection-name}/updates/` (or your configured `incremental_dirname` directory). Each run writes new parquet output:
+Writes new files to `{collection-name}/updates/` (or your configured `incremental_dirname` directory) on each run. The exporter keeps no state between runs:
 
-- Default (no `updated_after`): `{timestamp}_{runid}.parquet`
+- Default (no `updated_after`): the whole collection, `{timestamp}_{runid}.parquet`
 - With `updated_after`: one file per matching partition window, `{timestamp}_{runid}_{partition}.parquet`
 - Examples: `updates/20260505T142300Z_deadbeef.parquet`, `updates/20260505T142300Z_deadbeef_items_202401.parquet`
 
@@ -128,4 +127,4 @@ collections:
 
 This creates `sentinel-2/baseline.parquet` (complete) and per-run incremental files under `sentinel-2/delta/`.
 
-**Note:** Use the `updated_after` parameter in your collection configuration to control which items are considered "updated".
+**Note:** `updated_after` is a fixed datetime from your configuration, not the time of the last run, so each run exports the same window again. Without it, each run writes a full copy of the collection.

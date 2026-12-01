@@ -15,16 +15,7 @@ data:
     failOnCollectionError: {{ .Values.exportConfig.failOnCollectionError }}
     
     collections:
-    {{- range .Values.exportConfig.collections }}
-      - name: {{ .name }}
-        partition_by: {{ .partition_by | default "null" }}
-        {{- with .start_year }}
-        start_year: {{ . }}
-        {{- end }}
-        {{- with .start_month }}
-        start_month: {{ . }}
-        {{- end }}
-    {{- end }}
+      {{- toYaml .Values.exportConfig.collections | nindent 6 }}
 
     settings:
       chunk_size: {{ printf "%d" (int .Values.exportConfig.settings.chunk_size) }}

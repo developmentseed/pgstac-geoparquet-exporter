@@ -16,7 +16,7 @@ Output: {{ .Values.storage.outputPath }}
 
 Collections:
 {{- range .Values.exportConfig.collections }}
-  - {{ .name }}{{ if .partition_by }} ({{ .partition_by }}){{ end }}
+  - {{ .name }}
 {{- end }}
 
 ## Quick Commands
