@@ -110,6 +110,14 @@ tests:
           path: spec.jobTemplate.spec.template.spec.restartPolicy
           value: OnFailure
 
+  - it: should set custom backoff limit
+    set:
+      jobs.backoffLimit: 0
+    asserts:
+      - equal:
+          path: spec.jobTemplate.spec.backoffLimit
+          value: 0
+
   - it: should set correct image
     set:
       image.repository: custom-repo/exporter

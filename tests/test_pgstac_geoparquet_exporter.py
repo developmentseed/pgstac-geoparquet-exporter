@@ -970,3 +970,83 @@ def test_incremental_mode_regression_cross_collection_isolation(
 
         # Verify collection parameter is passed
         assert "collection" in call[1]
+
+
+@patch("pgstac_geoparquet_exporter.__main__.export_items_to_parquet")
+@patch("pgstac_geoparquet_exporter.__main__.get_all_collections")
+@patch("pathlib.Path.mkdir")
+@patch("pathlib.Path.exists")
+@patch(
+    "builtins.open",
+    new_callable=mock_open,
+    read_data=(
+        "exportAll: true\nsettings:\n  chunk_size: 1000\n  statement_timeout: 60000\n"
+    ),
+)
+def test_export_all_applies_top_level_settings(
+    mock_file, mock_exists, mock_mkdir, mock_get_all, mock_to_parquet, base_env
+):
+    """Top-level settings from the chart ConfigMap reach the exporter"""
+    mock_exists.return_value = False
+    mock_get_all.return_value = [{"name": "col1"}]
+    base_env["EXPORT_MODE"] = "complete"
+
+    with patch.dict(os.environ, base_env, clear=True):
+        assert main() == 0
+
+    call_kwargs = mock_to_parquet.call_args[1]
+    assert call_kwargs["chunk_size"] == 1000
+    assert call_kwargs["statement_timeout"] == 60000
+
+
+@patch("pgstac_geoparquet_exporter.__main__.export_items_to_parquet")
+@patch("pathlib.Path.mkdir")
+@patch("pathlib.Path.exists")
+@patch(
+    "builtins.open",
+    new_callable=mock_open,
+    read_data=(
+        "collections:\n  - name: col1\n    chunk_size: 500\n"
+        "settings:\n  chunk_size: 1000\n  statement_timeout: 60000\n"
+    ),
+)
+def test_collection_settings_override_defaults(
+    mock_file, mock_exists, mock_mkdir, mock_to_parquet, base_env
+):
+    """Per-collection keys take precedence over top-level settings"""
+    mock_exists.return_value = False
+    base_env["EXPORT_MODE"] = "complete"
+
+    with patch.dict(os.environ, base_env, clear=True):
+        assert main() == 0
+
+    call_kwargs = mock_to_parquet.call_args[1]
+    assert call_kwargs["chunk_size"] == 500
+    assert call_kwargs["statement_timeout"] == 60000
+
+
+@patch("pgstac_geoparquet_exporter.__main__.export_items_to_parquet")
+@patch("pathlib.Path.mkdir")
+@patch("pathlib.Path.exists")
+@patch(
+    "builtins.open",
+    new_callable=mock_open,
+    read_data=(
+        "failOnCollectionError: false\ncollections:\n  - name: col1\n  - name: col2\n"
+    ),
+)
+def test_fail_on_collection_error_false_returns_zero(
+    mock_file, mock_exists, mock_mkdir, mock_to_parquet, base_env, caplog
+):
+    """Partial failures exit 0 when failOnCollectionError is false"""
+    caplog.set_level("INFO")
+    mock_exists.return_value = False
+    mock_to_parquet.side_effect = [None, RuntimeError("Test error")]
+    base_env["EXPORT_MODE"] = "complete"
+
+    with patch.dict(os.environ, base_env, clear=True):
+        result = main()
+
+    assert result == 0
+    assert "Failed: 1" in caplog.text
+    assert "Failed collection col2: RuntimeError: Test error" in caplog.text

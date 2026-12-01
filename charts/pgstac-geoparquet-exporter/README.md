@@ -83,6 +83,8 @@ jobs:
 | `jobs.incremental.schedule` | Incremental export cron schedule | `"0 3 * * *"` |
 | `exportConfig.exportAll` | Export all collections from database | `false` |
 | `exportConfig.collections[].partition_by` | Partitioning: `null`, `year`, `month` | `year` |
+| `exportConfig.failOnCollectionError` | Exit non-zero when any collection fails; `false` avoids whole-export retries | `true` |
+| `jobs.backoffLimit` | Job retries; each retry re-runs the whole export | `6` |
 
 ### Azure Blob Storage (workload identity)
 

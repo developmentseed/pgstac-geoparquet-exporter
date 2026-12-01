@@ -12,6 +12,7 @@ metadata:
 data:
   export-config.yaml: |
     exportAll: {{ .Values.exportConfig.exportAll }}
+    failOnCollectionError: {{ .Values.exportConfig.failOnCollectionError }}
     
     collections:
     {{- range .Values.exportConfig.collections }}
