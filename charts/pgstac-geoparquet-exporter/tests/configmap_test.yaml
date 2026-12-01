@@ -135,3 +135,11 @@ tests:
       - matchRegex:
           path: data["export-config.yaml"]
           pattern: "partition_by: year"
+
+  - it: should render failOnCollectionError false
+    set:
+      exportConfig.failOnCollectionError: false
+    asserts:
+      - matchRegex:
+          path: data["export-config.yaml"]
+          pattern: "failOnCollectionError: false"

@@ -115,6 +115,7 @@ def export_incremental_with_updated_after(
     chunk_size: int,
     row_func: Callable[[dict[str, Any]], dict[str, Any]],
     filesystem: Any | None,
+    statement_timeout: int | None = None,
 ) -> int:
     """Export filtered partition windows for one collection."""
     timestamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
@@ -139,6 +140,7 @@ def export_incremental_with_updated_after(
             chunk_size=chunk_size,
             row_func=row_func,
             filesystem=filesystem,
+            statement_timeout=statement_timeout,
         )
         exported += 1
     return exported
@@ -175,12 +177,12 @@ def main() -> int:
         print("Fetching all collections from database...")
         collections = get_all_collections(conninfo)
         print(f"Found {len(collections)} collections")
-        # Apply default settings from config
-        default_settings = config.get("exportConfig", {}).get("settings", {})
-        for coll in collections:
-            coll.update(default_settings)
     else:
-        collections = config.get("collections", [])
+        collections = config.get("collections") or []
+    # Apply default settings; per-collection keys take precedence
+    settings = config.get("settings") or {}
+    collections = [{**settings, **coll} for coll in collections]
+    fail_on_error = config.get("failOnCollectionError", True)
 
     # Configure remote filesystem for S3-compatible or Azure Blob Storage
     filesystem = None
@@ -237,6 +239,7 @@ def main() -> int:
                         chunk_size=coll.get("chunk_size", 8192),
                         row_func=row_func,
                         filesystem=filesystem,
+                        statement_timeout=coll.get("statement_timeout"),
                     )
                 else:
                     # Single file export - write to configurable filename (default: full.parquet)
@@ -260,6 +263,7 @@ def main() -> int:
                         chunk_size=coll.get("chunk_size", 8192),
                         row_func=row_func,
                         filesystem=filesystem,
+                        statement_timeout=coll.get("statement_timeout"),
                     )
 
                     logger.info(f"Exported {collection_id} to {output_file}")
@@ -316,6 +320,7 @@ def main() -> int:
                         chunk_size=coll.get("chunk_size", 8192),
                         row_func=row_func,
                         filesystem=filesystem,
+                        statement_timeout=coll.get("statement_timeout"),
                     )
                     logger.info(
                         f"Exported incremental updates for {collection_id} to {output_file}"
@@ -330,6 +335,7 @@ def main() -> int:
                         chunk_size=coll.get("chunk_size", 8192),
                         row_func=row_func,
                         filesystem=filesystem,
+                        statement_timeout=coll.get("statement_timeout"),
                     )
                     if exported_count == 0:
                         raise StopIteration
@@ -363,12 +369,11 @@ def main() -> int:
     for collection_id, error in stats.failed.items():
         logger.error(f"Failed collection {collection_id}: {error}")
 
-    if stats.failed:
-        logger.error("Export completed with errors")
-        return 1
-    else:
+    if not stats.failed:
         logger.info("Export complete")
         return 0
+    logger.error("Export completed with errors")
+    return 1 if fail_on_error else 0
 
 
 if __name__ == "__main__":

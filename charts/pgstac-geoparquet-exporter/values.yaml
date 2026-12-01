@@ -44,6 +44,8 @@ jobs:
   failedJobsHistoryLimit: 3
   concurrencyPolicy: Forbid
   restartPolicy: OnFailure
+  # Retries of a failed Job; each retry re-runs the whole export
+  backoffLimit: 6
 
 # PostgreSQL database configuration
 database:
@@ -72,7 +74,10 @@ exportConfig:
   # Set to true to export all collections from the database
   # When true, collections list below is ignored
   exportAll: false
-  
+
+  # When false, the run exits 0 even if some collections fail (failures are still logged)
+  failOnCollectionError: true
+
   collections: []
 
   settings:
