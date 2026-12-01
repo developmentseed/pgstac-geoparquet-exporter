@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.4](https://github.com/developmentseed/pgstac-geoparquet-exporter/compare/v0.3.3...v0.3.4) (2026-12-01)
+
+
+### Bug Fixes
+
+* apply exportConfig.settings and allow partial failures to exit 0 ([#70](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/70)) ([e948308](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/e948308e4c065c02f7a2cace3f095ff289d449d2))
+* pass collection options through and export only own partitions ([#73](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/73)) ([9511396](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/9511396d5fb78a2ae9577bb7d9f109c4df5c863e))
+
+
+### Chores
+
+* **deps:** bump astral-sh/setup-uv from 10.3.3 to 10.4.0 in the minor-and-patch group across 1 directory ([#64](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/64)) ([b73e24d](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/b73e24d3f758091aa317824f3518edc1bc157bba))
+* **deps:** bump smart-open from 9.0.5 to 10.0.0 ([#66](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/66)) ([3f96ade](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/3f96ade32417add551be54cef2dc1ba4a295ae27))
+* **deps:** bump the minor-and-patch group across 1 directory with 14 updates ([#72](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/72)) ([2cb618b](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/2cb618b28174e2621a416ed6f5f21062bf2b5370))
+* **deps:** bump types-psutil from 7.2.2.20261111 to 7.2.2.20261122 ([#68](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/68)) ([b4e29ae](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/b4e29ae52b8180dc032b5fbdd2bfa311af1587ab))
+* **deps:** bump types-pyyaml from 6.0.12.20261113 to 6.0.12.20261122 ([#67](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/67)) ([f072249](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/f072249cbbe103807f307a389cf1431272d781d8))
+* release the app and the chart with one version ([#74](https://github.com/developmentseed/pgstac-geoparquet-exporter/issues/74)) ([9255db8](https://github.com/developmentseed/pgstac-geoparquet-exporter/commit/9255db8103601fe57c8418e85d645b10913ff027))
+
 ## [0.3.3](https://github.com/developmentseed/pgstac-geoparquet-exporter/compare/v0.3.2...v0.3.3) (2026-11-30)
 
 
