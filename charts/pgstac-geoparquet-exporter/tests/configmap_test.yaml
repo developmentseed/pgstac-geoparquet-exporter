@@ -34,13 +34,12 @@ tests:
           path: metadata.annotations["another-annotation"]
           value: another-value
 
-  - it: should render export config with single collection
+  - it: should render settings and pass collection keys through
     set:
       exportConfig:
         collections:
           - name: test-collection
-            partition_by: year
-            start_year: 2020
+            updated_after: "2024-01-15T00:00:00Z"
         settings:
           chunk_size: 5000
           statement_timeout: 1800000
@@ -50,10 +49,7 @@ tests:
           pattern: "name: test-collection"
       - matchRegex:
           path: data["export-config.yaml"]
-          pattern: "partition_by: year"
-      - matchRegex:
-          path: data["export-config.yaml"]
-          pattern: "start_year: 2020"
+          pattern: "updated_after: \"2024-01-15T00:00:00Z\""
       - matchRegex:
           path: data["export-config.yaml"]
           pattern: "chunk_size: 5000"
@@ -66,17 +62,8 @@ tests:
       exportConfig:
         collections:
           - name: collection-1
-            partition_by: year
-            start_year: 2015
           - name: collection-2
-            partition_by: month
-            start_year: 2020
-            start_month: 6
           - name: collection-3
-            partition_by: null
-        settings:
-          chunk_size: 10000
-          statement_timeout: 3600000
     asserts:
       - matchRegex:
           path: data["export-config.yaml"]
@@ -87,54 +74,6 @@ tests:
       - matchRegex:
           path: data["export-config.yaml"]
           pattern: "name: collection-3"
-
-  - it: should handle partition_by null value
-    set:
-      exportConfig:
-        collections:
-          - name: test-collection
-            partition_by: null
-        settings:
-          chunk_size: 10000
-          statement_timeout: 3600000
-    asserts:
-      - matchRegex:
-          path: data["export-config.yaml"]
-          pattern: "partition_by: null"
-
-  - it: should handle collection with start_month
-    set:
-      exportConfig:
-        collections:
-          - name: monthly-collection
-            partition_by: month
-            start_year: 2020
-            start_month: 3
-        settings:
-          chunk_size: 10000
-          statement_timeout: 3600000
-    asserts:
-      - matchRegex:
-          path: data["export-config.yaml"]
-          pattern: "start_month: 3"
-
-  - it: should handle collection without optional fields
-    set:
-      exportConfig:
-        collections:
-          - name: minimal-collection
-            partition_by: year
-            start_year: 2020
-        settings:
-          chunk_size: 10000
-          statement_timeout: 3600000
-    asserts:
-      - matchRegex:
-          path: data["export-config.yaml"]
-          pattern: "name: minimal-collection"
-      - matchRegex:
-          path: data["export-config.yaml"]
-          pattern: "partition_by: year"
 
   - it: should render failOnCollectionError false
     set:
